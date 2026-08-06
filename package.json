@@ -1,0 +1,6 @@
+{
+  "name": "truck-form-checker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ตรวจสอบใบควบคุมรถ - เทียบข้อมูล CONTAINER NUMBER, SEAL NO, BOOKING จากเอกสาร 2 ไฟล์ด้วย AI"
+}

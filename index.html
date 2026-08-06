@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ตรวจสอบใบควบคุมรถ</title>
+<style>
+  :root{
+    --navy:#152238; --navy-2:#1f3358; --amber:#e8a324; --amber-dark:#c98614;
+    --cream:#f7f4ee; --paper:#ffffff; --ink:#1c2431; --muted:#6b7280;
+    --red:#c1443c; --red-bg:#fbe9e7; --green:#3f8557; --green-bg:#e9f4ec; --line:#dfd9c9;
+    --mono:'Courier New', ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:'Segoe UI','Sarabun',-apple-system,sans-serif;}
+  .topbar{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:24px 32px 20px;position:relative;overflow:hidden;}
+  .topbar::after{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;background:repeating-linear-gradient(45deg,var(--amber) 0 14px,transparent 14px 28px);opacity:.18;border-radius:50%;}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--amber);text-transform:uppercase;margin:0 0 6px;}
+  h1{margin:0;font-size:22px;font-weight:700;}
+  .sub{margin:8px 0 0;color:#c9d2e0;font-size:13px;max-width:680px;line-height:1.55;}
+
+  .wrap{max-width:960px;margin:0 auto;padding:24px 20px 60px;}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:22px;margin-bottom:20px;}
+  .panel h2{margin:0 0 14px;font-size:14.5px;font-weight:700;}
+
+  .upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:640px){.upload-grid{grid-template-columns:1fr;}}
+  .dropzone{border:2px dashed #c7bfa4;border-radius:8px;padding:20px 14px;text-align:center;cursor:pointer;background:#fdfcf9;transition:.15s;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .dropzone:hover, .dropzone.drag{border-color:var(--amber-dark);background:#fbf3e2;}
+  .dropzone p{margin:4px 0;color:var(--muted);font-size:12.5px;}
+  .dropzone .label{font-weight:700;color:var(--ink);font-size:13px;margin-bottom:6px;}
+  .dropzone img{max-width:100%;max-height:110px;border-radius:6px;margin-bottom:6px;object-fit:contain;}
+  .dropzone .filename{font-family:var(--mono);font-size:11.5px;color:var(--ink);word-break:break-all;}
+  input[type=file]{display:none;}
+
+  button.primary{background:var(--amber);color:var(--navy);border:none;font-weight:700;padding:12px 22px;border-radius:7px;cursor:pointer;font-size:14px;margin-top:18px;width:100%;}
+  button.primary:hover{background:var(--amber-dark);}
+  button.primary:disabled{background:#e5ddc6;color:#9c9370;cursor:not-allowed;}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:7px;font-size:13px;cursor:pointer;}
+  button.ghost:hover{border-color:var(--navy);}
+
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:-2px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .verdict{border-radius:10px;padding:18px 20px;display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+  .verdict.pass{background:var(--green-bg);border:1px solid #bfe0cb;}
+  .verdict.fail{background:var(--red-bg);border:1px solid #f0c4bf;}
+  .verdict .icon{font-size:30px;line-height:1;}
+  .verdict .text b{display:block;font-size:15.5px;}
+  .verdict.pass .text b{color:var(--green);}
+  .verdict.fail .text b{color:var(--red);}
+  .verdict .text span{font-size:12.5px;color:var(--muted);}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px;}
+  th{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:9px 10px;border-bottom:2px solid var(--ink);}
+  td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  td.field-name{font-weight:700;font-family:var(--mono);font-size:12.5px;}
+  .val{font-family:var(--mono);font-size:13px;}
+  .val.empty{color:var(--muted);font-style:italic;}
+  .status-icon{font-size:17px;}
+  tr.mismatch td{background:#fef8f6;}
+  tr.mismatch td.field-name{color:var(--red);}
+
+  .footnote{font-size:11.5px;color:var(--muted);margin-top:14px;line-height:1.6;}
+  .hidden{display:none !important;}
+  .error-box{background:var(--red-bg);color:var(--red);padding:12px 14px;border-radius:7px;font-size:13px;margin-top:14px;}
+
+  #printMeta{display:none;}
+  @media print{
+    .topbar, .no-print{display:none !important;}
+    body{background:#fff;}
+    .wrap{padding:0;max-width:100%;}
+    .panel{border:none;padding:0;box-shadow:none;}
+    #printMeta{display:block;margin-bottom:16px;}
+    #printMeta h1{font-size:18px;margin:0 0 4px;}
+    #printMeta p{font-size:12px;color:#555;margin:2px 0;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar no-print">
+  <p class="eyebrow">Truck Control Form Verification</p>
+  <h1>ตรวจสอบใบควบคุมรถ</h1>
+  <p class="sub">อัปโหลดภาพ/PDF ของใบควบคุมรถ 2 ไฟล์ ระบบจะอ่านข้อมูลด้วย AI แล้วเทียบหัวข้อ CONTAINER NUMBER, SEAL NO, BOOKING ให้อัตโนมัติ ลดความเสี่ยงจากการตรวจด้วยตาเปล่า</p>
+</div>
+
+<div class="wrap">
+
+  <div id="printMeta">
+    <h1>รายงานผลการตรวจสอบใบควบคุมรถ</h1>
+    <p id="printDate"></p>
+  </div>
+
+  <div class="panel no-print" id="uploadPanel">
+    <h2>1. อัปโหลดเอกสาร 2 ไฟล์</h2>
+    <div class="upload-grid">
+      <div class="dropzone" id="dz1">
+        <div class="label">📄 ไฟล์ที่ 1</div>
+        <p>คลิกหรือลากไฟล์มาวาง (รูปภาพ / PDF)</p>
+      </div>
+      <div class="dropzone" id="dz2">
+        <div class="label">📄 ไฟล์ที่ 2</div>
+        <p>คลิกหรือลากไฟล์มาวาง (รูปภาพ / PDF)</p>
+      </div>
+    </div>
+    <input type="file" id="input1" accept="image/*,.pdf">
+    <input type="file" id="input2" accept="image/*,.pdf">
+    <button class="primary" id="compareBtn" disabled>เปรียบเทียบข้อมูล</button>
+    <div id="errorBox" class="error-box hidden"></div>
+  </div>
+
+  <div class="panel hidden" id="resultsPanel">
+    <h2 class="no-print">2. ผลการเปรียบเทียบ</h2>
+
+    <div id="verdictBox"></div>
+
+    <table>
+      <thead><tr><th>หัวข้อ</th><th>ไฟล์ที่ 1</th><th>ไฟล์ที่ 2</th><th style="width:40px"></th></tr></thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+
+    <div class="no-print" style="display:flex;gap:10px;margin-top:20px;">
+      <button class="primary" style="margin-top:0;flex:1;" id="printBtn">🖨️ พิมพ์รายงาน</button>
+      <button class="ghost" id="resetBtn">เริ่มใหม่</button>
+    </div>
+    <p class="footnote no-print">AI อ่านข้อมูลจากภาพให้โดยอัตโนมัติ แต่ภาพเบลอ ลายมือ หรือแสงไม่ชัด อาจทำให้อ่านผิดได้ — แนะนำให้ตรวจสอบค่าที่อ่านได้เทียบกับเอกสารจริงอีกครั้งก่อนสรุปผล</p>
+  </div>
+
+</div>
+
+<script>
+const FIELDS = [
+  {key:'CONTAINER_NUMBER', label:'CONTAINER NUMBER'},
+  {key:'SEAL_NO', label:'SEAL NO'},
+  {key:'BOOKING', label:'BOOKING'}
+];
+
+let files = {1:null, 2:null};
+let base64Data = {1:null, 2:null};
+
+function setupDropzone(dzId, inputId, slot){
+  const dz = document.getElementById(dzId);
+  const input = document.getElementById(inputId);
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0], slot, dz);
+  });
+  input.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0], slot, dz); });
+}
+setupDropzone('dz1','input1',1);
+setupDropzone('dz2','input2',2);
+
+function handleFile(file, slot, dz){
+  files[slot] = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    base64Data[slot] = e.target.result.split(',')[1]; // strip data: prefix
+    if (file.type.startsWith('image/')){
+      dz.innerHTML = `<img src="${e.target.result}"><div class="filename">${file.name}</div>`;
+    } else {
+      dz.innerHTML = `<div class="label">📄 PDF</div><div class="filename">${file.name}</div>`;
+    }
+    checkReady();
+  };
+  reader.readAsDataURL(file);
+}
+
+function checkReady(){
+  document.getElementById('compareBtn').disabled = !(files[1] && files[2]);
+}
+
+function showError(msg){
+  const box = document.getElementById('errorBox');
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+function hideError(){ document.getElementById('errorBox').classList.add('hidden'); }
+
+document.getElementById('compareBtn').addEventListener('click', async () => {
+  hideError();
+  const btn = document.getElementById('compareBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>กำลังอ่านข้อมูล...';
+
+  const payload = {
+    file1: { data: base64Data[1], mediaType: files[1].type, isPdf: files[1].type === 'application/pdf' },
+    file2: { data: base64Data[2], mediaType: files[2].type, isPdf: files[2].type === 'application/pdf' }
+  };
+
+  try{
+    // เรียก backend ของเราเอง (/api/compare) แทนการเรียก Anthropic ตรงๆ
+    // ตัว backend เป็นคนถือ API key ไว้ ไม่ให้หลุดออกมาฝั่ง browser
+    const response = await fetch('/api/compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const parsed = await response.json();
+    if (!response.ok){
+      throw new Error(parsed.error || ('เรียก API ไม่สำเร็จ (สถานะ ' + response.status + ')'));
+    }
+
+    renderResults(parsed.file1 || {}, parsed.file2 || {});
+
+  }catch(err){
+    showError('เกิดข้อผิดพลาด: ' + err.message);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'เปรียบเทียบข้อมูล';
+  }
+});
+
+function normalize(v){
+  return String(v || '').trim().toUpperCase().replace(/\s+/g,' ');
+}
+
+function renderResults(f1, f2){
+  document.getElementById('resultsPanel').classList.remove('hidden');
+  document.getElementById('printDate').textContent = 'วันที่ตรวจสอบ: ' + new Date().toLocaleString('th-TH');
+
+  let allMatch = true;
+  const rows = FIELDS.map(f => {
+    const v1 = f1[f.key] || '';
+    const v2 = f2[f.key] || '';
+    const match = normalize(v1) === normalize(v2) && normalize(v1) !== '';
+    if (!match) allMatch = false;
+    return {label: f.label, v1, v2, match};
+  });
+
+  const verdictBox = document.getElementById('verdictBox');
+  if (allMatch){
+    verdictBox.innerHTML = `<div class="verdict pass"><div class="icon">✅</div><div class="text"><b>ข้อมูลตรงกันทั้งหมด</b><span>ทั้ง 3 หัวข้อตรงกันระหว่างไฟล์ที่ 1 และไฟล์ที่ 2</span></div></div>`;
+  } else {
+    const mismatched = rows.filter(r=>!r.match).map(r=>r.label).join(', ');
+    verdictBox.innerHTML = `<div class="verdict fail"><div class="icon">⚠️</div><div class="text"><b>พบข้อมูลไม่ตรงกัน</b><span>หัวข้อที่ต้องตรวจสอบ: ${mismatched}</span></div></div>`;
+  }
+
+  document.getElementById('resultsBody').innerHTML = rows.map(r => `
+    <tr class="${r.match ? '' : 'mismatch'}">
+      <td class="field-name">${r.label}</td>
+      <td class="val ${r.v1?'':'empty'}">${r.v1 || 'อ่านไม่พบ'}</td>
+      <td class="val ${r.v2?'':'empty'}">${r.v2 || 'อ่านไม่พบ'}</td>
+      <td class="status-icon">${r.match ? '✅' : '❌'}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('uploadPanel').classList.add('hidden');
+}
+
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+document.getElementById('resetBtn').addEventListener('click', () => location.reload());
+</script>
+</body>
+</html>
